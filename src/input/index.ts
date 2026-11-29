@@ -1,5 +1,6 @@
 import type { Direction } from '../types';
 import { KEY_TO_DIRECTION, DIRECTIONS } from '../types';
+import { inputKey, isInputActive, padLanes, type PadMapping } from './pad-mapping';
 
 // ============================================================================
 // Gameplay input
@@ -19,15 +20,19 @@ export interface LaneInput {
 
 const LANE: Record<Direction, number> = { left: 0, down: 1, up: 2, right: 3 };
 
-/** Standard-mapping d-pad, and the button order most USB dance pads report */
-const PAD_STANDARD: Record<number, number> = { 14: 0, 13: 1, 12: 2, 15: 3 };
-const PAD_RAW: Record<number, number> = { 0: 0, 1: 1, 2: 2, 3: 3 };
 
 export class InputManager {
   private queue: LaneInput[] = [];
   private keysDown = new Map<string, number>();
   private padDown = new Map<string, number>();
   private enabled = false;
+  private padMapping: PadMapping | null = null;
+
+  /** Learned dance pad mapping; null = automatic (d-pad on standard pads, buttons 0-3 otherwise) */
+  setPadMapping(mapping: PadMapping | null): void {
+    this.padMapping = mapping;
+    this.releaseAll(performance.now());
+  }
 
   private onKeyDown = (e: KeyboardEvent) => {
     const dir = KEY_TO_DIRECTION[e.code];
@@ -93,10 +98,9 @@ export class InputManager {
     if (!this.enabled || !navigator.getGamepads) return;
     for (const pad of navigator.getGamepads()) {
       if (!pad) continue;
-      const map = pad.mapping === 'standard' ? PAD_STANDARD : PAD_RAW;
-      for (const [btn, lane] of Object.entries(map)) {
-        const key = `${pad.index}:${btn}`;
-        const pressed = pad.buttons[Number(btn)]?.pressed ?? false;
+      for (const { input: padInput, lane } of padLanes(pad, this.padMapping)) {
+        const key = `${pad.index}:${inputKey(padInput)}`;
+        const pressed = isInputActive(pad, padInput);
         const was = this.padDown.has(key);
         if (pressed && !was) {
           this.padDown.set(key, lane);

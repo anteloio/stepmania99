@@ -25,6 +25,8 @@ import { applyThemeVars, NIGHT, THEME } from './render/theme';
 import { SongSelectScreen } from './ui/song-select';
 import { ResultsScreen } from './ui/results';
 import { CalibrationScreen } from './ui/calibration';
+import { PadSetupScreen } from './ui/pad-setup';
+import { input } from './input';
 import { toast, escapeHtml } from './ui/dom';
 import { loadSettings, saveSettings, submitScore, getBest, saveLastRunErrors, recordPlay, getForgotten, setForgotten } from './ui/storage';
 import { myLevels } from './ui/my-levels';
@@ -49,6 +51,7 @@ class App {
   private readonly select: SongSelectScreen;
   private readonly results: ResultsScreen;
   private readonly calibration: CalibrationScreen;
+  private readonly padSetup: PadSetupScreen;
   private game: GameController | null = null;
 
   private screen: GameScreen | 'title' = 'loading';
@@ -76,6 +79,7 @@ class App {
     this.select = new SongSelectScreen(this.ui, this.settings, {
       onPlay: (entry, difficulty, autoplay, practice) => void this.play(entry, difficulty, autoplay, false, practice),
       onCalibrate: () => this.showCalibration(),
+      onPadSetup: () => this.showPadSetup(),
       onSettings: (s) => this.updateSettings(s),
       onJukebox: (entries, difficulty) => this.startJukebox(entries, difficulty),
     });
@@ -90,6 +94,11 @@ class App {
         this.showSelect();
       },
     });
+    this.padSetup = new PadSetupScreen(this.ui, {
+      onSave: (padMapping) => this.updateSettings({ ...this.settings, padMapping }),
+      onClose: () => this.showSelect(),
+    });
+    input.setPadMapping(this.settings.padMapping);
 
     window.addEventListener('resize', () => this.stage.resize());
     // Tab is StepMania's fast-forward. Left alone, it walks the focus out to the browser's address bar
@@ -213,6 +222,12 @@ class App {
     this.select.hide();
     audio.stopMenuMusic(300);
     void this.calibration.show(this.settings.offsetMs);
+  }
+
+  private showPadSetup(): void {
+    this.screen = 'pad-setup';
+    this.select.hide();
+    void this.padSetup.show(this.settings.padMapping);
   }
 
   private async play(entry: SongEntry, difficulty: Difficulty, autoplay: boolean, multiplayer = false, practice?: { from: number; to: number }): Promise<void> {
@@ -391,6 +406,7 @@ class App {
     saveSettings(s);
     this.applyNight();
     audio.setVolumes({ music: s.musicVolume, sfx: s.sfxVolume, voice: s.voiceVolume });
+    input.setPadMapping(s.padMapping);
     this.game?.setSettings(s);
   }
 
