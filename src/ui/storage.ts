@@ -2,6 +2,7 @@ import type { Settings, LetterGrade, ErrorMark } from '../types';
 import { DEFAULT_SETTINGS, EFFECTS, RECEPTOR_STYLES } from '../types';
 import { WHEEL_SORTS, type PlayStat, type Plays, type WheelSort } from '../core/wheel';
 import type { RunLog } from '../core/my-level';
+import { parsePadMapping } from '../input/pad-mapping';
 
 // ============================================================================
 // localStorage persistence: settings and personal bests.
@@ -22,6 +23,7 @@ export function loadSettings(): Settings {
     // Saved by another build: a style that no longer exists
     if (!RECEPTOR_STYLES.includes(s.receptorStyle)) s.receptorStyle = DEFAULT_SETTINGS.receptorStyle;
     if (!EFFECTS.includes(s.effects)) s.effects = DEFAULT_SETTINGS.effects;
+    s.padMapping = parsePadMapping(raw.padMapping);
     return s;
   } catch {
     return { ...DEFAULT_SETTINGS };

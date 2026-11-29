@@ -29,6 +29,7 @@ export interface PracticeRange {
 export interface SongSelectCallbacks {
   onPlay: (entry: SongEntry, difficulty: Difficulty, autoplay: boolean, practice?: PracticeRange) => void;
   onCalibrate: () => void;
+  onPadSetup: () => void;
   onSettings: (s: Settings) => void;
   /** Shuffle the listed songs (search applied), each on the chart nearest to `difficulty` */
   onJukebox: (entries: SongEntry[], difficulty: Difficulty) => void;
@@ -424,6 +425,7 @@ export class SongSelectScreen {
   private runOption(id: OptionId, dir: number): void {
     if (OPTIONS[id].solo && multiplayerClient.getRoom()) return;
     if (id === 'calibrate') this.cb.onCalibrate();
+    else if (id === 'pad') this.cb.onPadSetup();
     else this.option(id, dir);
   }
 
@@ -442,6 +444,7 @@ export class SongSelectScreen {
       inRoom: !!multiplayerClient.getRoom(),
       change: (kind, dir) => this.option(kind, dir),
       calibrate: () => this.cb.onCalibrate(),
+      padSetup: () => this.cb.onPadSetup(),
     });
     if (this.visible) window.addEventListener('keydown', this.onKey);
   }
