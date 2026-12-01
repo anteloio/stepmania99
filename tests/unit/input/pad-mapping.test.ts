@@ -163,4 +163,25 @@ describe('InputManager uses the learned mapping in gameplay', () => {
     im.drain();
     expect(lanesFor([1])).toEqual([1]);
   });
+
+  it('a settings change that keeps the mapping lets go of nothing: a freeze survives V in a song', () => {
+    im.setPadMapping(LRUD);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS' })); // left, on the keyboard
+    current = pad([3]); // down, on the pad
+    im.pollGamepads();
+    im.drain();
+    im.setPadMapping(LRUD);
+    expect(im.drain()).toEqual([]);
+    expect(im.heldLanes()).toEqual([true, true, false, false]);
+  });
+
+  it('a new mapping lets go of what the pad holds, not of the keys', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS' })); // left, on the keyboard
+    current = pad([1]); // down, on the pad (automatic mapping)
+    im.pollGamepads();
+    im.drain();
+    im.setPadMapping(LRUD);
+    expect(im.drain().map((e) => [e.lane, e.pressed])).toEqual([[1, false]]);
+    expect(im.heldLanes()).toEqual([true, false, false, false]);
+  });
 });

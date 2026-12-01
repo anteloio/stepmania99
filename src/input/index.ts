@@ -28,10 +28,19 @@ export class InputManager {
   private enabled = false;
   private padMapping: PadMapping | null = null;
 
-  /** Learned dance pad mapping; null = automatic (d-pad on standard pads, buttons 0-3 otherwise) */
+  /**
+   * Learned dance pad mapping; null = automatic (d-pad on standard pads, buttons 0-3 otherwise).
+   * Called on every settings change: the same mapping changes nothing, or V in the middle of a
+   * freeze would let go of it. A new one lets go of what the pads hold (those inputs are tracked
+   * under the old mapping and would never be seen going up); keys are not concerned.
+   */
   setPadMapping(mapping: PadMapping | null): void {
+    if (mapping === this.padMapping) return;
     this.padMapping = mapping;
-    this.releaseAll(performance.now());
+    const timestamp = performance.now();
+    const lanes = new Set(this.padDown.values());
+    this.padDown.clear();
+    for (const lane of lanes) if (!this.isLaneHeld(lane)) this.queue.push({ lane, timestamp, pressed: false });
   }
 
   private onKeyDown = (e: KeyboardEvent) => {

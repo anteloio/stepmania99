@@ -421,7 +421,7 @@ export class SongSelectScreen {
     }
   }
 
-  /** Battle rooms leave out what would make players' runs differ (rate, no hands) and the calibration screen */
+  /** Battle rooms leave out what would make players' runs differ (rate, no hands) and the screens that take over (calibration, pad setup) */
   private runOption(id: OptionId, dir: number): void {
     if (OPTIONS[id].solo && multiplayerClient.getRoom()) return;
     if (id === 'calibrate') this.cb.onCalibrate();
