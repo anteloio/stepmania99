@@ -4,6 +4,7 @@ vi.mock('../../../src/audio', () => ({ audio: { play1: vi.fn() } }));
 
 import { PadSetupScreen } from '../../../src/ui/pad-setup';
 import { OPTIONS, PANEL_GROUPS, optionForKey } from '../../../src/ui/options';
+import { openOptionsPanel } from '../../../src/ui/options-panel';
 import { loadSettings, saveSettings } from '../../../src/ui/storage';
 import { DEFAULT_SETTINGS } from '../../../src/types';
 import type { PadMapping } from '../../../src/input/pad-mapping';
@@ -120,6 +121,25 @@ describe('Pad setup screen', () => {
     expect(parent.querySelector('.pad-setup')!.classList.contains('hidden')).toBe(true);
   });
 
+  it('two pads connected: what rests on one (an axis at -1) is not a step; the pad stepped on is the one learned', () => {
+    const other = (axis: number) => ({ ...pad(), index: 1, id: 'Racing wheel', axes: [0, 0, axis] }) as unknown as Gamepad;
+    let wheel = other(-1);
+    let dance = pad();
+    const two = new PadSetupScreen(parent, { onSave, onClose }, () => [dance, wheel]);
+    two.show(null);
+    for (let i = 0; i < 4; i++) two.tick();
+    expect(text('[data-lane="0"] .pad-input')).toBe('—');
+    dance = pad([2]);
+    two.tick();
+    expect(text('[data-lane="0"] .pad-input')).toBe('Button 2');
+    // From here on the other pad is ignored
+    dance = pad();
+    wheel = other(1);
+    two.tick();
+    expect(text('[data-lane="1"] .pad-input')).toBe('—');
+    key('Escape');
+  });
+
   it('shows the saved pad; no separate "automatic" button (R redoes the setup)', () => {
     screen.show({ lanes: [{ kind: 'button', index: 0 }, { kind: 'button', index: 3 }, { kind: 'button', index: 2 }, { kind: 'button', index: 1 }], padName: 'Old pad' });
     expect(text('.pad-current')).toContain('Custom (Old pad)');
@@ -136,6 +156,24 @@ describe('Dance pad option', () => {
     expect(optionForKey({ code: 'KeyB', shiftKey: false })).toEqual({ id: 'pad', dir: 1 });
     expect(OPTIONS.pad.value(DEFAULT_SETTINGS)).toBe('Automatic');
     expect(OPTIONS.pad.value({ ...DEFAULT_SETTINGS, padMapping: { lanes: [{ kind: 'button', index: 0 }, { kind: 'button', index: 1 }, { kind: 'button', index: 2 }, { kind: 'button', index: 3 }] } })).toBe('Custom');
+  });
+
+  it('like Calibrate, is not offered in a battle room: the battle would start under the setup screen', () => {
+    const padSetup = vi.fn();
+    void openOptionsPanel({ settings: () => DEFAULT_SETTINGS, inRoom: true, change: vi.fn(), calibrate: vi.fn(), padSetup });
+    expect(document.querySelector<HTMLButtonElement>('.op-row[data-id="pad"]')!.disabled).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    expect(padSetup).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    expect(document.querySelector('.options-panel')).toBeNull();
+  });
+
+  it('out of a room, B in the options panel opens the setup', () => {
+    const padSetup = vi.fn();
+    void openOptionsPanel({ settings: () => DEFAULT_SETTINGS, inRoom: false, change: vi.fn(), calibrate: vi.fn(), padSetup });
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    expect(padSetup).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.options-panel')).toBeNull();
   });
 
   it('is saved and loaded with the settings; broken saved data falls back to automatic', () => {

@@ -24,7 +24,13 @@ type Pads = () => readonly (Gamepad | null)[];
 
 export class PadSetupScreen {
   private readonly root: HTMLElement;
+  /** The learner of the pad being set up; a blank one until a pad sends a fresh press */
   private learner = new PadLearner();
+  /**
+   * Until a pad is chosen, each connected pad has its own learner. A learner compares a pad with
+   * its own previous frame: fed two pads in turn, it would take what rests on one (an axis at -1) for a step.
+   */
+  private candidates = new Map<number, PadLearner>();
   private saved: PadMapping | null = null;
   private raf = 0;
   private visible = false;
@@ -66,6 +72,7 @@ export class PadSetupScreen {
 
   private restart(): void {
     this.learner = new PadLearner();
+    this.candidates.clear();
     this.saved = null;
     this.padIndex = null;
     this.root.querySelectorAll('.pad-input').forEach((el) => (el.textContent = '—'));
@@ -81,9 +88,11 @@ export class PadSetupScreen {
     if (!this.saved) {
       for (const pad of pads) {
         if (!pad || (this.padIndex !== null && pad.index !== this.padIndex)) continue;
-        const lane = this.learner.feed(pad);
+        const learner = this.candidate(pad.index);
+        const lane = learner.feed(pad);
         if (lane === null) continue;
         this.padIndex = pad.index;
+        this.learner = learner;
         (this.root.querySelector(`[data-lane="${lane}"] .pad-input`) as HTMLElement).textContent = describeInput(this.learner.learned[lane]!);
         audio.play1('ui-change', { gain: 0.7 });
         if (this.learner.done) this.save(this.learner.mapping()!);
@@ -98,6 +107,15 @@ export class PadSetupScreen {
     });
     this.raf = requestAnimationFrame(this.tick);
   };
+
+  private candidate(padIndex: number): PadLearner {
+    let learner = this.candidates.get(padIndex);
+    if (!learner) {
+      learner = new PadLearner();
+      this.candidates.set(padIndex, learner);
+    }
+    return learner;
+  }
 
   private save(mapping: PadMapping): void {
     this.saved = mapping;

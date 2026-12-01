@@ -20,7 +20,10 @@ export interface OptionDef {
   value: (s: Settings) => string;
   /** The value keeps the run from setting a record */
   warn?: (s: Settings) => boolean;
-  /** Not offered in a battle room: every player must play the same chart, at the same rate */
+  /**
+   * Not offered in a battle room: every player must play the same chart, at the same rate.
+   * The screens that take over (calibration, pad setup) too: the battle would start underneath.
+   */
   solo?: boolean;
 }
 
@@ -45,6 +48,7 @@ export const OPTIONS: Record<OptionId, OptionDef> = {
     keys: ['B'],
     hint: 'Step on each arrow once so the game learns your pad’s buttons',
     value: (s) => (s.padMapping ? 'Custom' : 'Automatic'),
+    solo: true,
   },
   calibrate: { label: 'Calibrate', keys: ['C'], hint: 'Tap along to a metronome to measure the offset', value: () => 'Tap test', solo: true },
   assist: { label: 'Assist tick', keys: ['T'], hint: 'A clap on every note: the quickest way to check sync', value: (s) => (s.assistTick ? 'On' : 'Off') },
