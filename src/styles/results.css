@@ -68,6 +68,20 @@
 .calib-readout b { color: var(--accent-cyan); font-family: var(--font-display); }
 .calib-actions { display: flex; justify-content: flex-end; gap: 0.7rem; }
 
+/* Dance pad setup */
+.pad-arrows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+.pad-arrow { display: grid; justify-items: center; gap: 0.35rem; padding: 1.1rem 0.5rem; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+.pad-glyph { font: 800 2.6rem var(--font-display); color: var(--text-muted); line-height: 1; }
+.pad-name { font: 700 0.7rem var(--font-display); letter-spacing: 0.2em; color: var(--text-muted); }
+.pad-input { font-size: 0.8rem; color: var(--text-secondary); }
+.pad-arrow.current { border-color: var(--accent-cyan); box-shadow: 0 0 18px rgba(34, 231, 255, 0.35); animation: pad-pulse 1s ease-in-out infinite; }
+.pad-arrow.current .pad-glyph, .pad-arrow.learned .pad-glyph { color: var(--accent-cyan); }
+.pad-arrow.pressed { background: rgba(34, 231, 255, 0.18); border-color: var(--accent-cyan); box-shadow: 0 0 22px rgba(34, 231, 255, 0.5); }
+.pad-arrow.pressed .pad-glyph { color: #fff; }
+.pad-current { color: var(--text-muted); font-size: 0.85rem; }
+.pad-current b { color: var(--text-secondary); }
+@keyframes pad-pulse { 50% { box-shadow: 0 0 4px rgba(34, 231, 255, 0.15); } }
+
 @media (max-width: 900px) {
   .res-main { grid-template-columns: 1fr; }
   .res-dirs { grid-template-columns: repeat(2, 1fr); }

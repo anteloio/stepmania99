@@ -9,7 +9,8 @@ import { CMOD_OPTIONS, EFFECTS, EFFECTS_LABELS, RATE_OPTIONS, RECEPTOR_STYLES, R
 // ============================================================================
 
 export type OptionKind = 'speed' | 'offset' | 'perspective' | 'assist' | 'rate' | 'hitms' | 'effects' | 'receptors' | 'nohands';
-export type OptionId = OptionKind | 'calibrate';
+/** Options that open a screen instead of stepping a value */
+export type OptionId = OptionKind | 'calibrate' | 'pad';
 
 export interface OptionDef {
   label: string;
@@ -19,7 +20,10 @@ export interface OptionDef {
   value: (s: Settings) => string;
   /** The value keeps the run from setting a record */
   warn?: (s: Settings) => boolean;
-  /** Not offered in a battle room: every player must play the same chart, at the same rate */
+  /**
+   * Not offered in a battle room: every player must play the same chart, at the same rate.
+   * The screens that take over (calibration, pad setup) too: the battle would start underneath.
+   */
   solo?: boolean;
 }
 
@@ -38,6 +42,13 @@ export const OPTIONS: Record<OptionId, OptionDef> = {
     keys: ['[', ']'],
     hint: 'Audio delay of your setup: + when you hear the music late',
     value: (s) => `${s.offsetMs > 0 ? '+' : ''}${s.offsetMs} ms`,
+  },
+  pad: {
+    label: 'Dance pad',
+    keys: ['B'],
+    hint: 'Step on each arrow once so the game learns your pad’s buttons',
+    value: (s) => (s.padMapping ? 'Custom' : 'Automatic'),
+    solo: true,
   },
   calibrate: { label: 'Calibrate', keys: ['C'], hint: 'Tap along to a metronome to measure the offset', value: () => 'Tap test', solo: true },
   assist: { label: 'Assist tick', keys: ['T'], hint: 'A clap on every note: the quickest way to check sync', value: (s) => (s.assistTick ? 'On' : 'Off') },
@@ -67,6 +78,7 @@ export const PANEL_GROUPS: { title: string; ids: OptionId[] }[] = [
   { title: 'Timing', ids: ['offset', 'calibrate', 'assist', 'hitms'] },
   { title: 'Display', ids: ['perspective', 'receptors', 'effects'] },
   { title: 'Chart', ids: ['nohands'] },
+  { title: 'Controller', ids: ['pad'] },
 ];
 
 /** The option a key drives, and which way */
@@ -98,6 +110,8 @@ export function optionForKey(e: Pick<KeyboardEvent, 'code' | 'shiftKey'>): { id:
       return { id: 'nohands', dir: 1 };
     case 'KeyC':
       return { id: 'calibrate', dir: 1 };
+    case 'KeyB':
+      return { id: 'pad', dir: 1 };
     default:
       return null;
   }

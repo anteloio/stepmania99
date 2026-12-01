@@ -2,6 +2,8 @@
 // Core Game Types
 // ============================================================================
 
+import type { PadMapping } from '../input/pad-mapping';
+
 /** Arrow directions, in lane order */
 export type Direction = 'left' | 'down' | 'up' | 'right';
 
@@ -203,7 +205,7 @@ export interface InputEvent {
 // Screens / results
 // ============================================================================
 
-export type GameScreen = 'loading' | 'song-select' | 'gameplay' | 'results' | 'calibration';
+export type GameScreen = 'loading' | 'song-select' | 'gameplay' | 'results' | 'calibration' | 'pad-setup';
 
 export interface DirectionStats {
   count: number;
@@ -304,6 +306,8 @@ export interface Settings {
   receptorStyle: ReceptorStyle;
   /** Hands (3–4 arrows at once) become jumps; battles keep the chart as it is */
   noHands: boolean;
+  /** Dance pad buttons learned in Pad setup; null = automatic */
+  padMapping: PadMapping | null;
 }
 
 export const RATE_OPTIONS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.3, 1.5] as const;
@@ -324,4 +328,5 @@ export const DEFAULT_SETTINGS: Settings = {
   effects: 'full',
   receptorStyle: 'tube',
   noHands: false,
+  padMapping: null,
 };

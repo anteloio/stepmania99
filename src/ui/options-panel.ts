@@ -14,6 +14,7 @@ export interface OptionsPanelContext {
   /** Step an option; the panel redraws from settings() right after */
   change: (kind: OptionKind, dir: number) => void;
   calibrate: () => void;
+  padSetup: () => void;
 }
 
 const kbd = (keys: string[]) => keys.map((k) => `<kbd>${escapeHtml(k)}</kbd>`).join('');
@@ -72,9 +73,10 @@ export function openOptionsPanel(ctx: OptionsPanelContext): Promise<void> {
     const run = (id: OptionId, dir: number) => {
       const o = OPTIONS[id];
       if (o.solo && ctx.inRoom) return;
-      if (id === 'calibrate') {
+      if (id === 'calibrate' || id === 'pad') {
         close();
-        ctx.calibrate();
+        if (id === 'calibrate') ctx.calibrate();
+        else ctx.padSetup();
         return;
       }
       ctx.change(id, dir);
@@ -100,7 +102,7 @@ export function openOptionsPanel(ctx: OptionsPanelContext): Promise<void> {
         case 'ArrowLeft':
         case 'ArrowRight':
           e.preventDefault();
-          if (focused && focused !== 'calibrate') run(focused, e.code === 'ArrowLeft' ? -1 : 1);
+          if (focused && focused !== 'calibrate' && focused !== 'pad') run(focused, e.code === 'ArrowLeft' ? -1 : 1);
           return;
         // Space is left to the button: it clicks on release
         case 'Enter':
@@ -111,7 +113,7 @@ export function openOptionsPanel(ctx: OptionsPanelContext): Promise<void> {
       const hot = optionForKey(e);
       if (!hot) return;
       e.preventDefault();
-      if (hot.id === 'calibrate' && e.repeat) return;
+      if ((hot.id === 'calibrate' || hot.id === 'pad') && e.repeat) return;
       const i = usable.findIndex((r) => r.dataset.id === hot.id);
       if (i >= 0) focus(i);
       run(hot.id, hot.dir);
